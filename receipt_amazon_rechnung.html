@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+    @page {
+        size: A4;
+        margin: 18pt 34pt 80pt 34pt;
+        @frame footer_frame {
+            -pdf-frame-content: amzFooter;
+            left: 34pt;
+            right: 34pt;
+            bottom: 8pt;
+            height: 72pt;
+        }
+    }
+    body {
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #0F1111;
+        margin: 0;
+        padding: 0;
+        line-height: 1.35;
+    }
+    table { border-collapse: collapse; }
+    td { padding: 0; margin: 0; vertical-align: top; }
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER: LOGO + RECHNUNG ============ -->
+<table style="width: 100%; margin-bottom: 2pt;">
+    <tr>
+        <td style="width: 57%; vertical-align: top;">
+            <img src="data:image/png;base64,{{ logo_b64 }}" style="width: 101pt; height: auto;" />
+        </td>
+        <td style="width: 43%; text-align: right; vertical-align: top; padding-top: 10pt;">
+            <div style="font-size: 14pt; font-weight: normal; color: #0F1111;">Rechnung</div>
+        </td>
+    </tr>
+</table>
+
+<!-- ============ MAIN TOP: ADDRESS LEFT + INFO BOX RIGHT ============ -->
+<table style="width: 100%; margin-bottom: 4pt;">
+    <tr>
+        <!-- Customer address (left, uppercase, bold) -->
+        <td style="width: 57%; vertical-align: top; padding-top: 45pt; padding-left: 14pt;">
+            <div style="font-size: 9pt; font-weight: bold; color: #0F1111; line-height: 1.55;">
+                {{ billing_name|upper }}<br/>
+                {{ billing_street|upper }}<br/>
+                {{ billing_city|upper }}<br/>
+                AT
+            </div>
+        </td>
+        <!-- Info box (right, light teal) -->
+        <td style="width: 43%; vertical-align: top;">
+            <table style="width: 100%; background: #EBF8FA; border: 1pt solid #BBD3DE;">
+                <!-- Top section: Zahlungsreferenznummer + Verkauft von + USt -->
+                <tr>
+                    <td style="padding: 10pt 8pt 8pt 8pt;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="font-size: 7pt; color: #0F1111; line-height: 1.7; text-align: left; padding: 0;">
+                                    Zahlungsreferenznummer {{ zahlungsreferenz }}<br/>
+                                    Verkauft von Amazon EU S.&agrave; r.l.<br/>
+                                    USt-IDNr. LU20260743
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <!-- Divider line -->
+                <tr>
+                    <td style="padding: 0 8pt;">
+                        <table style="width: 100%;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+                    </td>
+                </tr>
+                <!-- Bottom section: label-value pairs -->
+                <tr>
+                    <td style="padding: 8pt 8pt 10pt 8pt;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0; width: 53%;">Rechnungsdatum<br/>/Lieferdatum</td>
+                                <td style="font-size: 7.5pt; color: #0F1111; text-align: left; padding: 1pt 0;">{{ rechnungsdatum_str }}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0;">Rechnungsnummer</td>
+                                <td style="font-size: 7.5pt; color: #0F1111; text-align: left; padding: 1pt 0;">{{ rechnungsnummer }}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0;">Zahlbetrag</td>
+                                <td style="font-size: 7.5pt; font-weight: bold; color: #0F1111; text-align: left; padding: 1pt 0;">{{ format_eur(total) }}</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- ============ TAX DECLARATION BOX (right-aligned, gray border) ============ -->
+<table style="width: 100%; margin-bottom: 6pt;">
+    <tr>
+        <td style="width: 57%;"></td>
+        <td style="width: 43%;">
+            <table style="width: 100%; border: 1pt solid #808080;">
+                <tr>
+                    <td style="padding: 5pt 12pt;">
+                        <table style="width: 100%;">
+                            <tr>
+                                <td style="font-size: 7.5pt; color: #0F1111; padding: 2pt 0;">Umsatzsteuer erkl&auml;rt durch</td>
+                                <td style="font-size: 7.5pt; color: #0F1111; text-align: right; padding: 2pt 0;">Amazon EU S.a.r.L.</td>
+                            </tr>
+                            <tr>
+                                <td style="font-size: 7.5pt; color: #0F1111; padding: 2pt 0;">USt-IDNr. #</td>
+                                <td style="font-size: 7.5pt; color: #0F1111; text-align: right; padding: 2pt 0;">LU20260743</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- ============ CONTACT LINE ============ -->
+<div style="font-size: 7.5pt; color: #0F1111; margin-bottom: 4pt;">
+    Um unseren Kundenservice zu kontaktieren, besuche <span style="color: #007185;">www.amazon.de/contact-us</span>
+</div>
+
+<!-- ============ SEPARATOR 1: under contact line ============ -->
+<table style="width: 100%; margin-bottom: 4pt;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+
+<!-- ============ 3-COLUMN ADDRESSES (all aligned on same level) ============ -->
+<table style="width: 100%; margin-bottom: 4pt;">
+    <tr>
+        <td style="width: 33%; padding: 0 8pt 6pt 0; vertical-align: top;">
+            <div style="font-size: 10pt; font-weight: bold; color: #0F1111; margin-bottom: 3pt;">Rechnungsadresse</div>
+            <div style="font-size: 7.5pt; color: #0F1111; line-height: 1.6;">
+                {{ billing_name }}<br/>
+                {{ billing_street }}<br/>
+                {{ billing_city }}<br/>
+                AT
+            </div>
+        </td>
+        <td style="width: 33%; padding: 0 8pt 6pt 8pt; vertical-align: top;">
+            <div style="font-size: 10pt; font-weight: bold; color: #0F1111; margin-bottom: 3pt;">Lieferadresse</div>
+            <div style="font-size: 7.5pt; color: #0F1111; line-height: 1.6;">
+                {{ billing_name }}<br/>
+                {{ billing_street }}<br/>
+                {{ billing_city }}<br/>
+                AT
+            </div>
+        </td>
+        <td style="width: 34%; padding: 0 0 6pt 8pt; vertical-align: top;">
+            <div style="font-size: 10pt; font-weight: bold; color: #0F1111; margin-bottom: 3pt;">Verkauft von</div>
+            <div style="font-size: 7.5pt; color: #0F1111; line-height: 1.6;">
+                Amazon EU S.&agrave; r.l.<br/>
+                38 avenue John F. Kennedy<br/>
+                L-1855<br/>
+                Luxembourg<br/>
+                USt-IDNr. LU20260743
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- ============ SEPARATOR 2: above Bestellinformationen ============ -->
+<table style="width: 100%; margin-bottom: 4pt;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+
+<!-- ============ BESTELLINFORMATIONEN ============ -->
+<div style="font-size: 10pt; font-weight: bold; color: #0F1111; margin-bottom: 3pt;">Bestellinformationen</div>
+<table style="width: 45%; margin-bottom: 4pt;">
+    <tr>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0; width: 35%;">Bestelldatum</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0;">{{ order_date_str }}</td>
+    </tr>
+    <tr>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0;">Bestellnummer</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 1pt 0;">{{ order_number }}</td>
+    </tr>
+</table>
+
+<!-- ============ SEPARATOR 3: above Rechnungsdetails ============ -->
+<table style="width: 100%; margin-bottom: 4pt;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+
+<!-- ============ RECHNUNGSDETAILS HEADING ============ -->
+<div style="font-size: 11pt; font-weight: bold; color: #0F1111; margin-bottom: 2pt;">Rechnungsdetails</div>
+
+<!-- ============ SEPARATOR 4: under Rechnungsdetails heading ============ -->
+<table style="width: 100%; margin-bottom: 0;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+
+<!-- ============ PRODUCTS TABLE ============ -->
+<table style="width: 100%; margin-bottom: 0;">
+    <!-- Column headers -->
+    <tr>
+        <td style="width: 50%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 4pt; border-bottom: 1pt solid #E9E9E9;">Beschreibung</td>
+        <td style="width: 5%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 1pt; text-align: center; border-bottom: 1pt solid #E9E9E9;">Menge</td>
+        <td style="width: 12%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 6pt 4pt 1pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">St&uuml;ckpreis<br/>(ohne&nbsp;USt.)</td>
+        <td style="width: 7%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 2pt 4pt 4pt; text-align: center; border-bottom: 1pt solid #E9E9E9;">USt.%</td>
+        <td style="width: 11%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 2pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">St&uuml;ckpreis<br/>(inkl.&nbsp;USt.)</td>
+        <td style="width: 15%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 4pt 0 4pt 2pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">Zwischensumme<br/>(inkl.&nbsp;USt.)</td>
+    </tr>
+
+    <!-- Product rows -->
+    {% for p in products %}
+    <tr>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 4pt 3pt 4pt; line-height: 1.45; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">
+            {{ p.name }}<br/>
+            <span style="font-size: 7.5pt; color: #565959;">ASIN: {{ p.asin }}</span>
+        </td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 1pt; text-align: center; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">{{ p.quantity }}</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 6pt 4pt 1pt; text-align: right; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(p.unit_price_excl) }}</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 2pt 4pt 4pt; text-align: center; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">20%</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 2pt; text-align: right; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(p.unit_price_incl_calc) }}</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 0 4pt 2pt; text-align: right; background: #F8F8F8; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(p.total_incl_calc) }}</td>
+    </tr>
+    {% endfor %}
+
+    <!-- Versandkosten row -->
+    {% if has_shipping %}
+    <tr>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 4pt; border-bottom: 1pt solid #E9E9E9;">Versandkosten</td>
+        <td style="font-size: 7.5pt; padding: 4pt 1pt; border-bottom: 1pt solid #E9E9E9;"></td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 6pt 4pt 1pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(shipping_excl) }}</td>
+        <td style="font-size: 7.5pt; padding: 4pt 2pt 4pt 4pt; border-bottom: 1pt solid #E9E9E9;"></td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 2pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(shipping_incl) }}</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 4pt 0 4pt 2pt; text-align: right; border-bottom: 1pt solid #E9E9E9;">{{ format_eur(shipping_incl) }}</td>
+    </tr>
+    {% endif %}
+
+    <!-- ============ GESAMTPREIS ROW (right half: col1=50%, cols 2-6=50%) ============ -->
+    <tr>
+        <td style="padding: 0;"></td>
+        <td colspan="5" style="padding: 6pt 0 4pt 0;">
+            <table style="width: 100%;">
+                <tr>
+                    <td style="font-size: 11pt; font-weight: bold; color: #0F1111; padding: 0; text-align: left;">Gesamtpreis</td>
+                    <td style="font-size: 11pt; font-weight: bold; color: #0F1111; padding: 0; text-align: right;">{{ format_eur(total) }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+
+</table>
+
+<!-- ============ TAX SUMMARY TABLE (flat, right half) ============ -->
+<table style="width: 100%; margin-bottom: 0;">
+    <!-- Header row -->
+    <tr>
+        <td style="width: 50%; padding: 0; border: none;"></td>
+        <td style="width: 3.5%; font-size: 7.5pt; padding: 3pt 2pt; border: 1pt solid #E9E9E9;"></td>
+        <td style="width: 14%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 3pt 2pt; text-align: center; border: 1pt solid #E9E9E9;">USt.&nbsp;%</td>
+        <td style="width: 22.5%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 3pt 4pt; text-align: right; border: 1pt solid #E9E9E9;">Zwischensumme<br/>(ohne&nbsp;USt.)</td>
+        <td style="width: 10%; font-size: 7.5pt; font-weight: bold; color: #565959; padding: 3pt 4pt; text-align: right; border: 1pt solid #E9E9E9;">USt.</td>
+    </tr>
+    <!-- Data row -->
+    <tr>
+        <td style="padding: 0; border: none;"></td>
+        <td style="font-size: 7.5pt; padding: 3pt 2pt; background: #F8F8F8; border: 1pt solid #E9E9E9;"></td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 3pt 2pt; text-align: center; background: #F8F8F8; border: 1pt solid #E9E9E9;">20%</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 3pt 4pt; text-align: right; background: #F8F8F8; border: 1pt solid #E9E9E9;">{{ format_eur(gesamt_vor_ust) }}</td>
+        <td style="font-size: 7.5pt; color: #0F1111; padding: 3pt 4pt; text-align: right; background: #F8F8F8; border: 1pt solid #E9E9E9;">{{ format_eur(ust_amount) }}</td>
+    </tr>
+    <!-- Totals row -->
+    <tr>
+        <td style="padding: 0; border: none;"></td>
+        <td style="font-size: 7.5pt; font-weight: bold; color: #0F1111; padding: 3pt 4pt; text-align: left; border: 1pt solid #E9E9E9;" colspan="2">USt. Gesamt</td>
+        <td style="font-size: 7.5pt; font-weight: bold; color: #0F1111; padding: 3pt 4pt; text-align: right; border: 1pt solid #E9E9E9;">{{ format_eur(gesamt_vor_ust) }}</td>
+        <td style="font-size: 7.5pt; font-weight: bold; color: #0F1111; padding: 3pt 4pt; text-align: right; border: 1pt solid #E9E9E9;">{{ format_eur(ust_amount) }}</td>
+    </tr>
+</table>
+
+<!-- ============ FIXED FOOTER (xhtml2pdf @frame) ============ -->
+<div id="amzFooter" style="font-family: Helvetica, Arial, sans-serif;">
+    <table style="width: 100%; margin-bottom: 3pt;"><tr><td style="font-size: 1pt; line-height: 0; height: 1pt; background-color: #C2C2C2; padding: 0;">&nbsp;</td></tr></table>
+    <div style="font-size: 5.5pt; color: #565959; line-height: 1.4;">
+        LU-BIO-04<br/>
+        Amazon EU S.&agrave; r.l. - 38 avenue John F. Kennedy, L-1855 Luxembourg<br/>
+        Sitz der Gesellschaft: L-1855 Luxemburg<br/>
+        eingetragen im Luxemburgischen Handelsregister unter R.C.S. B 101818 &bull; Stammkapital: 37.500 EUR<br/>
+        Soweit die Bestellung abgabepflichtige Speichermedien umfasst, wurde die Speichermedienverg&uuml;tung abgef&uuml;hrt. Ver&ouml;ffentlichte Tarife auf www.aume.at bzw. www.literar.at<br/>
+        Amazon EU S.a.r.L., Niederlassung Deutschland ist bei der Stiftung ear f&uuml;r Elektro- und Elektronikger&auml;te registriert: WEEE-Reg.-Nr. DE 89633988<br/>
+        Amazon hat im Land der Lieferung von Waren oder der Erbringung von Dienstleistungen Mehrwertsteuer erhoben. Amazon meldet die erhobene Mehrwertsteuer unter seiner luxemburgischen<br/>
+        Umsatzsteuer-Identifikationsnummer &uuml;ber die Meldevereinfachung Union One Stop Shop.
+    </div>
+    <table style="width: 100%; margin-top: 2pt;">
+        <tr>
+            <td></td>
+            <td style="font-size: 9pt; color: #565959; text-align: right;">Seite 1 von 1</td>
+        </tr>
+    </table>
+</div>
+
+</body>
+</html>

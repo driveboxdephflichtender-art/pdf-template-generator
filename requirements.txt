@@ -1,0 +1,5 @@
+Flask
+xhtml2pdf
+python-barcode
+Pillow
+PyMuPDF

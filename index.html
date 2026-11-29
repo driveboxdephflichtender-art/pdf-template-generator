@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 30px;
+            color: #ffffff;
+        }
+
+        /* Store selector */
+        .store-selector {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .store-card {
+            width: 140px;
+            height: 80px;
+            border-radius: 12px;
+            border: 2px solid #2a2a2a;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .store-card:hover {
+            border-color: #555;
+            transform: translateY(-2px);
+        }
+        .store-card.active {
+            border-color: #e50000;
+            background: #1f1010;
+            box-shadow: 0 0 20px rgba(229, 0, 0, 0.15);
+        }
+        .store-card.active[data-store="amazon"] {
+            border-color: #ff9900;
+            background: #1a1505;
+            box-shadow: 0 0 20px rgba(255, 153, 0, 0.15);
+        }
+        .store-card.disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .store-card.disabled:hover {
+            transform: none;
+            border-color: #2a2a2a;
+        }
+        .store-name {
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.2;
+        }
+        .store-name.mediamarkt { color: #e50000; }
+        .store-name.amazon { color: #ff9900; }
+        .store-name.muller { color: #e85d00; }
+        .store-card.active[data-store="muller"] {
+            border-color: #e85d00;
+            background: #1a1205;
+            box-shadow: 0 0 20px rgba(232, 93, 0, 0.15);
+        }
+        .store-name.alza { color: #8bc34a; }
+        .store-name.gomibo { color: #00bcd4; }
+        .store-name.etihtech { color: #9c27b0; }
+        .coming-soon {
+            font-size: 8px;
+            color: #666;
+            position: absolute;
+            bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Receipt type selector */
+        .type-selector {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        .type-btn {
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 1px solid #333;
+            background: #1a1a1a;
+            color: #888;
+            font-size: 12px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .type-btn:hover {
+            border-color: #555;
+            color: #ccc;
+        }
+        .type-btn.active {
+            background: #e50000;
+            border-color: #e50000;
+            color: #fff;
+            font-weight: 600;
+        }
+        .type-btn.active.amazon-accent {
+            background: #ff9900;
+            border-color: #ff9900;
+        }
+
+        /* Form sections */
+        .form-section {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        .section-badge {
+            font-size: 10px;
+            color: #666;
+            background: #2a2a2a;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        /* Inputs */
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .form-group {
+            flex: 1;
+        }
+        .form-group.small { flex: 0.4; }
+        .form-group.medium { flex: 0.6; }
+        .form-group.tiny { flex: 0.25; }
+        label {
+            display: block;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        select {
+            cursor: pointer;
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23888' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 32px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #e50000;
+        }
+        input::placeholder {
+            color: #444;
+        }
+        input:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Auto-generate toggle */
+        .auto-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .auto-toggle input[type="checkbox"] {
+            display: none;
+        }
+        .toggle-switch {
+            width: 36px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            position: relative;
+            transition: background 0.2s;
+        }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #666;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.2s;
+        }
+        .auto-toggle input:checked + .toggle-switch {
+            background: #e50000;
+        }
+        .auto-toggle input:checked + .toggle-switch::after {
+            left: 18px;
+            background: #fff;
+        }
+        .toggle-label {
+            font-size: 11px;
+            color: #888;
+        }
+
+        /* Address section - no extra styles needed, uses form-row */
+
+        /* Button row */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Generate button */
+        .generate-btn {
+            flex: 1;
+            padding: 16px;
+            background: linear-gradient(135deg, #e50000, #cc0000);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .generate-btn:hover {
+            background: linear-gradient(135deg, #ff1a1a, #e50000);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(229, 0, 0, 0.3);
+        }
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+        .generate-btn:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        /* Test button */
+        .test-btn {
+            padding: 16px 28px;
+            background: linear-gradient(135deg, #2a2a2a, #1a1a1a);
+            color: #aaa;
+            border: 1px solid #444;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .test-btn:hover {
+            background: linear-gradient(135deg, #333, #222);
+            border-color: #666;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.05);
+        }
+        .test-btn:active {
+            transform: translateY(0);
+        }
+
+        /* URL scrape row */
+        .url-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            align-items: flex-end;
+        }
+        .url-row .form-group { flex: 1; }
+        .scrape-btn {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid #e50000;
+            background: transparent;
+            color: #e50000;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-family: inherit;
+            height: 42px;
+        }
+        .scrape-btn:hover {
+            background: #e50000;
+            color: #fff;
+        }
+        .scrape-btn:disabled {
+            opacity: 0.4;
+            cursor: wait;
+        }
+        .scrape-status {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 8px;
+            min-height: 16px;
+        }
+        .scrape-status.ok { color: #4caf50; }
+        .scrape-status.err { color: #f44336; }
+
+        /* Status */
+        .status {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #666;
+            min-height: 20px;
+        }
+        .status.success { color: #4caf50; }
+        .status.error { color: #f44336; }
+
+        /* Hidden */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Receipt Generator</h1>
+
+        <!-- Store Selector -->
+        <div class="store-selector">
+            <div class="store-card active" data-store="mediamarkt" onclick="selectStore(this)">
+                <span class="store-name mediamarkt">Media<br>Markt</span>
+            </div>
+            <div class="store-card" data-store="amazon" onclick="selectStore(this)">
+                <span class="store-name amazon">Amazon</span>
+            </div>
+            <div class="store-card" data-store="muller" onclick="selectStore(this)">
+                <span class="store-name muller">Müller</span>
+            </div>
+            <div class="store-card disabled" data-store="alza">
+                <span class="store-name alza">Alza</span>
+                <span class="coming-soon">Coming soon</span>
+            </div>
+            <div class="store-card disabled" data-store="gomibo">
+                <span class="store-name gomibo">Gomibo</span>
+                <span class="coming-soon">Coming soon</span>
+            </div>
+            <div class="store-card disabled" data-store="etihtech">
+                <span class="store-name etihtech">EtihTech</span>
+                <span class="coming-soon">Coming soon</span>
+            </div>
+        </div>
+
+        <!-- Receipt Type Selector -->
+        <div class="type-selector" id="typeSelector">
+            <button class="type-btn active" data-type="online" onclick="selectType(this)">Online Bestellung</button>
+            <button class="type-btn" data-type="rechnung" onclick="selectType(this)">Rechnung (Barverkauf)</button>
+        </div>
+
+        <!-- Product 1 -->
+        <div class="form-section">
+            <div class="section-header">
+                <span class="section-title">Produkt 1</span>
+                <span class="section-badge">Pflichtfeld</span>
+            </div>
+            <div class="url-row" id="urlRow">
+                <div class="form-group">
+                    <label>MediaMarkt Link (optional)</label>
+                    <input type="text" id="p1_url" placeholder="https://www.mediamarkt.at/de/product/...">
+                </div>
+                <button class="scrape-btn" id="p1_scrape_btn" onclick="scrapeProduct(1)">Daten laden</button>
+            </div>
+            <div class="scrape-status" id="p1_scrape_status"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Produktname</label>
+                    <input type="text" id="p1_name" placeholder="z.B. APPLE iPhone 16 Pro Max 256GB Wüstensand">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Seriennummer (optional)</label>
+                    <input type="text" id="p1_serial" placeholder="z.B. DNPXYZ123456">
+                </div>
+                <div class="form-group small" id="artNrGroup">
+                    <label>Art.-Nr.</label>
+                    <input type="text" id="p1_article_nr" placeholder="Auto">
+                </div>
+                <div class="form-group small">
+                    <label>Menge</label>
+                    <input type="number" id="p1_qty" value="1" min="1">
+                </div>
+                <div class="form-group small">
+                    <label>Stückpreis (€)</label>
+                    <input type="number" id="p1_price" step="0.01" placeholder="0.00">
+                </div>
+            </div>
+        </div>
+
+        <!-- Product 2 -->
+        <div class="form-section" id="section_p2">
+            <div class="section-header">
+                <span class="section-title">Produkt 2</span>
+                <label class="auto-toggle">
+                    <input type="checkbox" id="p2_auto" onchange="toggleProduct(2)">
+                    <span class="toggle-switch"></span>
+                    <span class="toggle-label">Auto-generieren</span>
+                </label>
+            </div>
+            <div id="p2_fields">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Produktname</label>
+                        <input type="text" id="p2_name" placeholder="Leer lassen wenn nicht benötigt">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Seriennummer (optional)</label>
+                        <input type="text" id="p2_serial" placeholder="">
+                    </div>
+                    <div class="form-group small">
+                        <label>Menge</label>
+                        <input type="number" id="p2_qty" value="1" min="1">
+                    </div>
+                    <div class="form-group small">
+                        <label>Stückpreis (€)</label>
+                        <input type="number" id="p2_price" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product 3 -->
+        <div class="form-section" id="section_p3">
+            <div class="section-header">
+                <span class="section-title">Produkt 3</span>
+                <label class="auto-toggle">
+                    <input type="checkbox" id="p3_auto" onchange="toggleProduct(3)">
+                    <span class="toggle-switch"></span>
+                    <span class="toggle-label">Auto-generieren</span>
+                </label>
+            </div>
+            <div id="p3_fields">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Produktname</label>
+                        <input type="text" id="p3_name" placeholder="Leer lassen wenn nicht benötigt">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Seriennummer (optional)</label>
+                        <input type="text" id="p3_serial" placeholder="">
+                    </div>
+                    <div class="form-group small">
+                        <label>Menge</label>
+                        <input type="number" id="p3_qty" value="1" min="1">
+                    </div>
+                    <div class="form-group small">
+                        <label>Stückpreis (€)</label>
+                        <input type="number" id="p3_price" step="0.01" placeholder="0.00">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Addresses -->
+        <div class="form-section">
+            <div class="section-header">
+                <span class="section-title">Datum</span>
+            </div>
+            <div class="form-row">
+                <div class="form-group small">
+                    <label>Bestelldatum</label>
+                    <input type="date" id="order_date">
+                </div>
+                <div class="form-group" style="flex: 1; display: flex; align-items: flex-end; padding-bottom: 4px;">
+                    <span style="font-size: 11px; color: #666;">Leer lassen = zufälliges Datum</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="section-header">
+                <span class="section-title">Adressen</span>
+            </div>
+
+            <!-- Anrede row (visible only for Rechnung) -->
+            <div class="form-row" id="anredeRow" style="display: none; margin-bottom: 16px;">
+                <div class="form-group tiny">
+                    <label>Anrede</label>
+                    <select id="anrede">
+                        <option value="HERR">HERR</option>
+                        <option value="FRAU">FRAU</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1;"></div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="addr_name" placeholder="Max Mustermann">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Straße</label>
+                    <input type="text" id="addr_street" placeholder="Musterstraße 1/2">
+                </div>
+                <div class="form-group">
+                    <label>PLZ / Stadt / Land</label>
+                    <input type="text" id="addr_city" placeholder="1010 Wien / AT">
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="generate-btn" id="generateBtn" onclick="generateReceipt()">
+                PDF generieren
+            </button>
+            <button class="test-btn" id="testBtn" onclick="fillTestData()">
+                TEST
+            </button>
+        </div>
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let selectedStore = 'mediamarkt';
+        let selectedType = 'online';
+
+        // Date picker constraints: max = today, min = 1 month ago
+        (function initDatePicker() {
+            const dateInput = document.getElementById('order_date');
+            const today = new Date();
+            const minDate = new Date(today);
+            minDate.setMonth(minDate.getMonth() - 1);
+            dateInput.max = today.toISOString().split('T')[0];
+            dateInput.min = minDate.toISOString().split('T')[0];
+        })();
+
+        function selectStore(el) {
+            if (el.classList.contains('disabled')) return;
+            document.querySelectorAll('.store-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            selectedStore = el.dataset.store;
+            updateStoreUI();
+        }
+
+        function updateStoreUI() {
+            const typeSelector = document.getElementById('typeSelector');
+            const urlRow = document.getElementById('urlRow');
+            const artNrGroup = document.getElementById('artNrGroup');
+            const anredeRow = document.getElementById('anredeRow');
+            const btnColor = selectedStore === 'amazon' ? 'amazon-accent' : '';
+
+            // Update type buttons per store
+            if (selectedStore === 'amazon') {
+                typeSelector.innerHTML = `
+                    <button class="type-btn active ${btnColor}" data-type="online" onclick="selectType(this)">Bestellübersicht</button>
+                    <button class="type-btn" data-type="rechnung" onclick="selectType(this)">Rechnung</button>
+                `;
+                urlRow.style.display = 'none';
+                document.getElementById('p1_scrape_status').style.display = 'none';
+                artNrGroup.style.display = 'none';
+                anredeRow.style.display = 'none';
+                // Update generate button color
+                document.getElementById('generateBtn').style.background = 'linear-gradient(135deg, #ff9900, #e68a00)';
+                // Update active store card border color
+                document.querySelector('.store-card.active').style.borderColor = '#ff9900';
+                document.querySelector('.store-card.active').style.background = '#1a1505';
+                document.querySelector('.store-card.active').style.boxShadow = '0 0 20px rgba(255,153,0,0.15)';
+            } else if (selectedStore === 'muller') {
+                typeSelector.innerHTML = `
+                    <button class="type-btn active" data-type="rechnung" onclick="selectType(this)">Rechnung</button>
+                `;
+                selectedType = 'rechnung';
+                urlRow.style.display = 'none';
+                document.getElementById('p1_scrape_status').style.display = 'none';
+                artNrGroup.style.display = 'none';
+                anredeRow.style.display = 'none';
+                document.getElementById('generateBtn').style.background = 'linear-gradient(135deg, #e85d00, #cc5000)';
+                document.querySelector('.store-card.active').style.borderColor = '#e85d00';
+                document.querySelector('.store-card.active').style.background = '#1a1205';
+                document.querySelector('.store-card.active').style.boxShadow = '0 0 20px rgba(232,93,0,0.15)';
+            } else {
+                typeSelector.innerHTML = `
+                    <button class="type-btn active" data-type="online" onclick="selectType(this)">Online Bestellung</button>
+                    <button class="type-btn" data-type="rechnung" onclick="selectType(this)">Rechnung (Barverkauf)</button>
+                `;
+                urlRow.style.display = 'flex';
+                document.getElementById('p1_scrape_status').style.display = 'block';
+                artNrGroup.style.display = 'block';
+                anredeRow.style.display = 'none';
+                document.getElementById('generateBtn').style.background = 'linear-gradient(135deg, #e50000, #cc0000)';
+            }
+            selectedType = 'online';
+            // Reset active card styling for non-active
+            document.querySelectorAll('.store-card').forEach(c => {
+                if (!c.classList.contains('active')) {
+                    c.style.borderColor = '';
+                    c.style.background = '';
+                    c.style.boxShadow = '';
+                }
+            });
+        }
+
+        function selectType(el) {
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.classList.remove('active');
+                b.classList.remove('amazon-accent');
+            });
+            el.classList.add('active');
+            if (selectedStore === 'amazon') el.classList.add('amazon-accent');
+            selectedType = el.dataset.type;
+
+            // Show/hide Anrede for MediaMarkt Rechnung only
+            const anredeRow = document.getElementById('anredeRow');
+            if (selectedStore === 'mediamarkt' && selectedType === 'rechnung') {
+                anredeRow.style.display = 'flex';
+            } else {
+                anredeRow.style.display = 'none';
+            }
+        }
+
+        function toggleProduct(num) {
+            const auto = document.getElementById(`p${num}_auto`).checked;
+            const fields = document.getElementById(`p${num}_fields`);
+            const inputs = fields.querySelectorAll('input');
+            if (auto) {
+                inputs.forEach(i => { i.disabled = true; i.value = ''; });
+            } else {
+                inputs.forEach(i => { i.disabled = false; });
+                document.getElementById(`p${num}_qty`).value = '1';
+            }
+        }
+
+        async function scrapeProduct(num) {
+            const urlInput = document.getElementById(`p${num}_url`);
+            const btn = document.getElementById(`p${num}_scrape_btn`);
+            const statusEl = document.getElementById(`p${num}_scrape_status`);
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                statusEl.textContent = 'Bitte Link eingeben';
+                statusEl.className = 'scrape-status err';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Laden...';
+            statusEl.textContent = '';
+            statusEl.className = 'scrape-status';
+
+            try {
+                const resp = await fetch('/api/scrape-product', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url }),
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.error || 'Scraping fehlgeschlagen');
+                }
+
+                const data = await resp.json();
+
+                if (data.name) {
+                    document.getElementById(`p${num}_name`).value = data.name;
+                }
+                if (data.price && data.price > 0) {
+                    document.getElementById(`p${num}_price`).value = data.price;
+                }
+                if (data.article_nr) {
+                    const artNrField = document.getElementById(`p${num}_article_nr`);
+                    if (artNrField) artNrField.value = data.article_nr;
+                }
+
+                let statusMsg = `✓ ${data.name}`;
+                if (data.article_nr) statusMsg += ` | Art. ${data.article_nr}`;
+                if (data.price && data.price > 0) {
+                    statusMsg += ` | €${data.price}`;
+                } else {
+                    statusMsg += ' | ⚠ Preis bitte manuell eingeben';
+                }
+                statusEl.textContent = statusMsg;
+                statusEl.className = 'scrape-status ok';
+            } catch (e) {
+                statusEl.textContent = `Fehler: ${e.message}`;
+                statusEl.className = 'scrape-status err';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Daten laden';
+            }
+        }
+
+        // ================================================================
+        // TEST DATA - large product databases and random fill
+        // ================================================================
+        const TEST_PRODUCTS_MEDIAMARKT = [
+            {name: 'APPLE iPhone 16 Pro Max 256GB Wüstensand', price: 1449.00},
+            {name: 'APPLE iPhone 16 Pro 128GB Titanblau', price: 1199.00},
+            {name: 'APPLE iPhone 16 128GB Schwarz', price: 949.00},
+            {name: 'APPLE iPhone 15 Pro Max 256GB Titan Natur', price: 1349.00},
+            {name: 'APPLE iPhone 15 128GB Blau', price: 799.00},
+            {name: 'SAMSUNG Galaxy S25 Ultra 256GB Titan Schwarz', price: 1449.00},
+            {name: 'SAMSUNG Galaxy S25+ 256GB Navy', price: 1149.00},
+            {name: 'SAMSUNG Galaxy S25 128GB Eisblau', price: 899.00},
+            {name: 'SAMSUNG Galaxy S24 Ultra 256GB Titan Grau', price: 1299.00},
+            {name: 'SAMSUNG Galaxy S24 128GB Onyx Black', price: 799.00},
+            {name: 'SAMSUNG Galaxy Z Fold6 256GB Navy', price: 1899.00},
+            {name: 'SAMSUNG Galaxy Z Flip6 256GB Silberblau', price: 1199.00},
+            {name: 'APPLE MacBook Air 15" M3 8GB/256GB Mitternacht', price: 1449.00},
+            {name: 'APPLE MacBook Air 13" M3 8GB/256GB Polarstern', price: 1199.00},
+            {name: 'APPLE MacBook Pro 14" M3 Pro 18GB/512GB Space Schwarz', price: 2199.00},
+            {name: 'APPLE MacBook Pro 16" M3 Max 36GB/1TB Silber', price: 3499.00},
+            {name: 'APPLE iPad Pro 13" M4 Wi-Fi 256GB Space Schwarz', price: 1449.00},
+            {name: 'APPLE iPad Air 13" M2 Wi-Fi 128GB Blau', price: 899.00},
+            {name: 'APPLE iPad 10,9" Wi-Fi 64GB Silber', price: 379.00},
+            {name: 'APPLE iPad mini 8,3" Wi-Fi 128GB Polarstern', price: 549.00},
+            {name: 'SONY PlayStation 5 Slim Disk Edition', price: 449.00},
+            {name: 'SONY PlayStation 5 Pro 2TB', price: 799.00},
+            {name: 'MICROSOFT Xbox Series X 1TB', price: 499.00},
+            {name: 'MICROSOFT Xbox Series S 512GB', price: 299.00},
+            {name: 'NINTENDO Switch OLED Modell Weiß', price: 349.00},
+            {name: 'NINTENDO Switch OLED Modell Neon', price: 349.00},
+            {name: 'GOPRO HERO13 Black', price: 399.00},
+            {name: 'GOPRO HERO12 Black', price: 349.00},
+            {name: 'GOPRO HERO13 Black Creator Edition', price: 579.00},
+            {name: 'SONY Alpha 7 IV Body (ILCE-7M4)', price: 2299.00},
+            {name: 'SONY Alpha 7C II Body Schwarz', price: 1899.00},
+            {name: 'SONY ZV-E10 II Vlogging Kamera Body', price: 899.00},
+            {name: 'APPLE Watch Series 10 GPS 46mm Aluminium Schwarz', price: 449.00},
+            {name: 'APPLE Watch Ultra 2 GPS + Cellular 49mm Titan Natur', price: 799.00},
+            {name: 'APPLE AirPods Max USB-C Mitternacht', price: 579.00},
+            {name: 'APPLE AirPods Pro 2 mit USB-C', price: 279.00},
+            {name: 'SONY WH-1000XM5 Noise Cancelling Kopfhörer Schwarz', price: 329.00},
+            {name: 'SONY WF-1000XM5 True Wireless Noise Cancelling Schwarz', price: 279.00},
+            {name: 'BOSE QuietComfort Ultra Headphones Schwarz', price: 449.00},
+            {name: 'BOSE QuietComfort Ultra Earbuds Schwarz', price: 299.00},
+            {name: 'DYSON V15s Detect Submarine Staubsauger', price: 799.00},
+            {name: 'DYSON V12 Detect Slim Absolute Staubsauger', price: 599.00},
+            {name: 'DYSON Purifier Hot+Cool Formaldehyde HP09', price: 649.00},
+            {name: 'DYSON Supersonic HD15 Haartrockner Nickel/Kupfer', price: 449.00},
+            {name: 'DYSON Airwrap Multi-Haarstyler Complete Long', price: 549.00},
+            {name: 'LG OLED65C4 65" 4K OLED evo Smart TV', price: 1799.00},
+            {name: 'SAMSUNG GQ65S95D 65" 4K OLED Smart TV', price: 2199.00},
+            {name: 'SONY XR-65A95L 65" 4K QD-OLED Smart TV', price: 2499.00},
+            {name: 'LG OLED55B4 55" 4K OLED Smart TV', price: 1099.00},
+            {name: 'SAMSUNG GQ55Q80D 55" 4K QLED Smart TV', price: 899.00},
+            {name: 'LENOVO ThinkPad X1 Carbon Gen 12 14" i7/16GB/512GB', price: 1799.00},
+            {name: 'ASUS ROG Strix G16 16" RTX4070 i7/16GB/1TB', price: 1699.00},
+            {name: 'HP Pavilion 16" i7/16GB/512GB', price: 899.00},
+            {name: 'ACER Swift Go 14" OLED Ryzen 7/16GB/512GB', price: 999.00},
+            {name: 'LOGITECH MX Master 3S Maus Graphit', price: 99.00},
+            {name: 'LOGITECH G Pro X Superlight 2 Wireless Gaming Maus', price: 149.00},
+            {name: 'SONOS Era 300 Lautsprecher Weiß', price: 449.00},
+            {name: 'SONOS Beam Gen 2 Soundbar Schwarz', price: 449.00},
+            {name: 'MARSHALL Emberton III Bluetooth Lautsprecher Schwarz', price: 149.00},
+            {name: 'JBL Flip 6 Bluetooth Lautsprecher Schwarz', price: 109.00},
+        ];
+
+        const TEST_PRODUCTS_AMAZON = [
+            {name: 'Apple iPhone 16 Pro Max (256 GB) - Wüstensand', price: 1449.00},
+            {name: 'Apple iPhone 16 Pro (128 GB) - Naturtitan', price: 1199.00},
+            {name: 'Apple iPhone 16 (128 GB) - Schwarz', price: 949.00},
+            {name: 'Apple iPhone 15 (128 GB) - Blau', price: 749.00},
+            {name: 'Samsung Galaxy S25 Ultra, AI-Smartphone, 256 GB, Titan Schwarz', price: 1449.00},
+            {name: 'Samsung Galaxy S25+, AI-Smartphone, 256 GB, Navy', price: 1149.00},
+            {name: 'Samsung Galaxy S25, AI-Smartphone, 128 GB, Eisblau', price: 899.00},
+            {name: 'Samsung Galaxy S24 Ultra, AI-Smartphone, 256 GB, Titan Grau', price: 1199.00},
+            {name: 'Samsung Galaxy Z Fold6, AI-Smartphone, 256 GB, Navy', price: 1899.00},
+            {name: 'Samsung Galaxy Z Flip6, AI-Smartphone, 256 GB, Silberblau', price: 1199.00},
+            {name: 'Apple MacBook Air 15" Laptop, M3 Chip, 8 GB RAM, 256 GB SSD - Mitternacht', price: 1449.00},
+            {name: 'Apple MacBook Air 13" Laptop, M3 Chip, 8 GB RAM, 256 GB SSD - Polarstern', price: 1199.00},
+            {name: 'Apple MacBook Pro 14" Laptop, M3 Pro Chip, 18 GB RAM, 512 GB SSD - Space Schwarz', price: 2199.00},
+            {name: 'Apple 2024 iPad Pro 13" (M4, Wi-Fi, 256 GB) - Space Schwarz', price: 1449.00},
+            {name: 'Apple iPad Air 13" (M2, Wi-Fi, 128 GB) - Blau', price: 899.00},
+            {name: 'Apple iPad (10. Generation, Wi-Fi, 64 GB) - Silber', price: 379.00},
+            {name: 'Apple iPad mini (A17 Pro, Wi-Fi, 128 GB) - Polarstern', price: 549.00},
+            {name: 'Sony PlayStation 5 Slim Konsole - Disk Edition', price: 449.00},
+            {name: 'Sony PlayStation 5 Pro Konsole', price: 799.00},
+            {name: 'Microsoft Xbox Series X 1TB Spielkonsole', price: 499.00},
+            {name: 'Microsoft Xbox Series S (512 GB) Spielkonsole', price: 299.00},
+            {name: 'Nintendo Switch – OLED Modell, Weiß', price: 349.00},
+            {name: 'GoPro HERO13 Black - Wasserdichte Action-Kamera', price: 399.00},
+            {name: 'GoPro HERO12 Black - Wasserdichte Action-Kamera', price: 299.00},
+            {name: 'Sony Alpha 7 IV | Spiegellose Vollformatkamera', price: 2299.00},
+            {name: 'Sony Alpha 7C II | Kompakte Vollformatkamera Schwarz', price: 1899.00},
+            {name: 'Apple Watch Series 10 (GPS, 46 mm) Aluminium Schwarz', price: 449.00},
+            {name: 'Apple Watch Ultra 2 (GPS + Cellular, 49 mm) Titangehäuse Natur', price: 799.00},
+            {name: 'Apple AirPods Max (USB-C) - Mitternacht', price: 579.00},
+            {name: 'Apple AirPods Pro 2 (USB-C) mit MagSafe Ladecase', price: 279.00},
+            {name: 'Sony WH-1000XM5 kabellose Noise Cancelling Kopfhörer, Schwarz', price: 279.00},
+            {name: 'Sony WF-1000XM5 kabellose Noise Cancelling In-Ear-Kopfhörer, Schwarz', price: 229.00},
+            {name: 'Bose QuietComfort Ultra Headphones kabellose Noise-Cancelling-Kopfhörer, Schwarz', price: 379.00},
+            {name: 'Bose QuietComfort Ultra Earbuds kabellose Noise-Cancelling-In-Ear-Kopfhörer', price: 249.00},
+            {name: 'Dyson V15s Detect Submarine Akkustaubsauger', price: 799.00},
+            {name: 'Dyson V12 Detect Slim Absolute Akkustaubsauger', price: 549.00},
+            {name: 'Dyson Supersonic Haartrockner HD15 Nickel/Kupfer', price: 449.00},
+            {name: 'Dyson Airwrap Multi-Haarstyler Complete Long Nickel/Kupfer', price: 549.00},
+            {name: 'LG OLED65C47LA 65 Zoll 4K OLED evo Smart TV', price: 1699.00},
+            {name: 'Samsung GQ65S95DATXZG 65 Zoll 4K OLED Smart TV', price: 2099.00},
+            {name: 'LG OLED55B42LA 55 Zoll 4K OLED Smart TV', price: 999.00},
+            {name: 'Lenovo ThinkPad X1 Carbon Gen 12 Laptop 14" WUXGA, Core i7, 16GB, 512GB SSD', price: 1699.00},
+            {name: 'ASUS ROG Strix G16 Gaming Laptop 16" QHD 240Hz, RTX 4070, i7-14700HX, 16GB, 1TB', price: 1599.00},
+            {name: 'HP Pavilion Laptop 16" FHD IPS, Intel Core i7, 16 GB RAM, 512 GB SSD', price: 849.00},
+            {name: 'Acer Swift Go 14 OLED Laptop 14" 2.8K, AMD Ryzen 7, 16 GB RAM, 512 GB SSD', price: 949.00},
+            {name: 'Logitech MX Master 3S kabellose Maus, Graphit', price: 89.00},
+            {name: 'Logitech G Pro X Superlight 2 Gaming-Maus Weiß', price: 139.00},
+            {name: 'Marshall Emberton III Tragbarer Bluetooth Lautsprecher Schwarz', price: 139.00},
+            {name: 'JBL Flip 6 Tragbarer Bluetooth-Lautsprecher Schwarz', price: 99.00},
+            {name: 'Sonos Era 300 Premium Smart Speaker Weiß', price: 449.00},
+            {name: 'Kindle Scribe (64 GB), mit Premium-Eingabestift', price: 399.00},
+            {name: 'DJI Mini 4 Pro Drohne mit DJI RC 2 Fernsteuerung', price: 999.00},
+            {name: 'DJI Osmo Pocket 3 Creator Combo Gimbal-Kamera', price: 669.00},
+            {name: 'Roborock S8 Pro Ultra Saugroboter mit Wischfunktion', price: 999.00},
+            {name: 'iRobot Roomba Combo j9+ Saug- und Wischroboter', price: 899.00},
+            {name: 'Philips Hue White and Color Ambiance Starter Set E27 3er Pack mit Bridge', price: 129.00},
+            {name: 'Samsung Galaxy Tab S9 FE Wi-Fi, 128 GB, Silber', price: 399.00},
+            {name: 'Samsung Galaxy Watch6 Classic 43mm Bluetooth Silber', price: 279.00},
+            {name: 'Garmin fenix 7 Pro Solar GPS-Multisport-Smartwatch', price: 699.00},
+        ];
+
+        const TEST_PRODUCTS_MULLER = [
+            {name: 'PS5 - PlayStation PSVR2', price: 449.00},
+            {name: 'PS5 - DualSense Wireless Controller Midnight Black', price: 74.99},
+            {name: 'Nintendo Switch OLED Modell Weiß', price: 349.00},
+            {name: 'Nintendo Switch Pro Controller', price: 59.99},
+            {name: 'Xbox Wireless Controller Carbon Black', price: 59.99},
+            {name: 'Sony WH-1000XM5 Kopfhörer Schwarz', price: 299.00},
+            {name: 'Sony WF-1000XM5 In-Ear Kopfhörer', price: 229.00},
+            {name: 'JBL Charge 5 Bluetooth Lautsprecher', price: 159.00},
+            {name: 'JBL Flip 6 Bluetooth Lautsprecher Schwarz', price: 109.00},
+            {name: 'Bose QuietComfort Kopfhörer Schwarz', price: 349.00},
+            {name: 'Apple AirPods Pro 2 (USB-C)', price: 279.00},
+            {name: 'Apple AirPods 4 mit ANC', price: 199.00},
+            {name: 'Samsung Galaxy Buds3 Pro Silber', price: 249.00},
+            {name: 'Razer BlackShark V2 Pro Gaming Headset', price: 179.00},
+            {name: 'Tonies Toniebox Starterset Beere', price: 79.99},
+            {name: 'LEGO Technic Bugatti Bolide 42151', price: 44.99},
+            {name: 'LEGO Star Wars Millennium Falcon 75375', price: 84.99},
+            {name: 'Oral-B iO Series 9N Elektrische Zahnbürste', price: 249.00},
+            {name: 'Philips Sonicare DiamondClean 9000', price: 199.00},
+            {name: 'SanDisk Ultra microSDXC 256GB', price: 24.99},
+            {name: 'Samsung EVO Select microSDXC 512GB', price: 39.99},
+            {name: 'Fujifilm Instax Mini 12 Sofortbildkamera', price: 79.99},
+            {name: 'Polaroid Now+ Gen 2 Sofortbildkamera', price: 139.99},
+            {name: 'Kindle Paperwhite 16 GB', price: 159.99},
+            {name: 'Kindle Scribe 64 GB mit Premium-Eingabestift', price: 399.00},
+        ];
+
+        const TEST_NAMES = [
+            'Jonas Meierhofer', 'Maximilian Gruber', 'Lukas Steiner',
+            'Felix Huber', 'David Pichler', 'Alexander Berger',
+            'Sebastian Bauer', 'Tobias Moser', 'Florian Schwarz',
+            'Michael Hofer', 'Thomas Maier', 'Daniel Lehner',
+            'Matthias Eder', 'Stefan Wimmer', 'Patrick Koller',
+            'Anna Müller', 'Sophie Gruber', 'Laura Huber',
+            'Sarah Bauer', 'Lisa Steiner', 'Julia Pichler',
+            'Katharina Berger', 'Maria Hofer', 'Elena Schwarz',
+            'Hannah Maier', 'Christina Wagner', 'Magdalena Fuchs',
+            'Theresa Lechner', 'Viktoria Reiter', 'Lea Winkler',
+        ];
+
+        const TEST_STREETS = [
+            'Hauptstraße 12', 'Kirchengasse 7', 'Bahnhofstraße 45',
+            'Wiener Straße 23/4', 'Feldgasse 8', 'Schulgasse 15',
+            'Grazer Straße 102', 'Linzer Straße 34', 'Marktplatz 3',
+            'Ringstraße 78', 'Mozartstraße 11', 'Parkgasse 19',
+            'Beethovenstraße 5', 'Rosenweg 3/2', 'Blumenstraße 28',
+            'Mühlgasse 14', 'Sportplatzstraße 6', 'Dorfstraße 41',
+            'Bergstraße 22', 'Seestraße 17', 'Gartenweg 9',
+            'Am Sonnenhang 4', 'Waldweg 31', 'Industriestraße 55',
+        ];
+
+        const TEST_CITIES = [
+            '1010 Wien / AT', '1020 Wien / AT', '1030 Wien / AT',
+            '1040 Wien / AT', '1050 Wien / AT', '1060 Wien / AT',
+            '1070 Wien / AT', '1080 Wien / AT', '1090 Wien / AT',
+            '1100 Wien / AT', '1120 Wien / AT', '1130 Wien / AT',
+            '1140 Wien / AT', '1150 Wien / AT', '1160 Wien / AT',
+            '1170 Wien / AT', '1180 Wien / AT', '1190 Wien / AT',
+            '1200 Wien / AT', '1210 Wien / AT', '1220 Wien / AT',
+            '1230 Wien / AT', '4020 Linz / AT', '4040 Linz / AT',
+            '5020 Salzburg / AT', '6020 Innsbruck / AT',
+            '8010 Graz / AT', '8020 Graz / AT',
+            '9020 Klagenfurt / AT', '6900 Bregenz / AT',
+            '3100 St. Pölten / AT', '4600 Wels / AT',
+            '4400 Steyr / AT', '6800 Feldkirch / AT',
+            '2700 Wiener Neustadt / AT', '6060 Hall in Tirol / AT',
+        ];
+
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function pickUniqueN(arr, n) {
+            const shuffled = [...arr].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, n);
+        }
+
+        function fillTestData() {
+            // Randomly pick store
+            const stores = ['mediamarkt', 'amazon', 'muller'];
+            const store = pickRandom(stores);
+
+            // Click on store card
+            const storeCard = document.querySelector(`.store-card[data-store="${store}"]`);
+            if (storeCard) selectStore(storeCard);
+
+            // Wait a tick for UI to update
+            setTimeout(() => {
+                // Randomly pick type
+                const types = document.querySelectorAll('.type-btn');
+                const typeBtn = pickRandom([...types]);
+                selectType(typeBtn);
+
+                // Pick products from the right DB
+                const productDB = store === 'amazon' ? TEST_PRODUCTS_AMAZON : store === 'muller' ? TEST_PRODUCTS_MULLER : TEST_PRODUCTS_MEDIAMARKT;
+                const [p1, p2, p3] = pickUniqueN(productDB, 3);
+
+                // Fill Product 1
+                document.getElementById('p1_name').value = p1.name;
+                document.getElementById('p1_price').value = p1.price.toFixed(2);
+                document.getElementById('p1_qty').value = 1;
+                document.getElementById('p1_serial').value = '';
+
+                // Art.Nr for MediaMarkt
+                const artNr = document.getElementById('p1_article_nr');
+                if (artNr && store === 'mediamarkt') {
+                    artNr.value = String(Math.floor(1000000 + Math.random() * 2000000));
+                }
+
+                // Decide Product 2 strategy: 60% auto, 40% manual
+                const p2auto = document.getElementById('p2_auto');
+                if (Math.random() < 0.6) {
+                    // auto-generate
+                    p2auto.checked = true;
+                    toggleProduct(2);
+                } else {
+                    // manual with unique product
+                    p2auto.checked = false;
+                    toggleProduct(2);
+                    document.getElementById('p2_name').value = p2.name;
+                    document.getElementById('p2_price').value = p2.price.toFixed(2);
+                    document.getElementById('p2_qty').value = 1;
+                    document.getElementById('p2_serial').value = '';
+                }
+
+                // Decide Product 3 strategy: 70% auto, 30% manual
+                const p3auto = document.getElementById('p3_auto');
+                if (Math.random() < 0.7) {
+                    p3auto.checked = true;
+                    toggleProduct(3);
+                } else {
+                    p3auto.checked = false;
+                    toggleProduct(3);
+                    document.getElementById('p3_name').value = p3.name;
+                    document.getElementById('p3_price').value = p3.price.toFixed(2);
+                    document.getElementById('p3_qty').value = 1;
+                    document.getElementById('p3_serial').value = '';
+                }
+
+                // Fill address
+                const name = pickRandom(TEST_NAMES);
+                document.getElementById('addr_name').value = name;
+                document.getElementById('addr_street').value = pickRandom(TEST_STREETS);
+                document.getElementById('addr_city').value = pickRandom(TEST_CITIES);
+
+                // Anrede (if MediaMarkt Rechnung)
+                const anredeEl = document.getElementById('anrede');
+                if (anredeEl) {
+                    // Detect gender from first name
+                    const firstName = name.split(' ')[0];
+                    const femaleNames = ['Anna','Sophie','Laura','Sarah','Lisa','Julia','Katharina','Maria','Elena','Hannah','Christina','Magdalena','Theresa','Viktoria','Lea'];
+                    anredeEl.value = femaleNames.includes(firstName) ? 'FRAU' : 'HERR';
+                }
+
+                // Random date within the last month
+                const dateInput = document.getElementById('order_date');
+                const today = new Date();
+                const daysAgo = Math.floor(Math.random() * 30);
+                const testDate = new Date(today);
+                testDate.setDate(testDate.getDate() - daysAgo);
+                dateInput.value = testDate.toISOString().split('T')[0];
+
+                // Visual feedback
+                const status = document.getElementById('status');
+                status.textContent = `Test: ${store.toUpperCase()} | ${p1.name.substring(0, 40)}...`;
+                status.className = 'status success';
+            }, 50);
+        }
+
+        async function generateReceipt() {
+            const btn = document.getElementById('generateBtn');
+            const status = document.getElementById('status');
+
+            const p1Name = document.getElementById('p1_name').value.trim();
+            if (!p1Name) {
+                status.textContent = 'Bitte Produkt 1 Name eingeben';
+                status.className = 'status error';
+                return;
+            }
+            const p1Price = document.getElementById('p1_price').value;
+            if (!p1Price || parseFloat(p1Price) <= 0) {
+                status.textContent = 'Bitte Produkt 1 Preis eingeben';
+                status.className = 'status error';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Generiere...';
+            status.textContent = '';
+            status.className = 'status';
+
+            const payload = {
+                store: selectedStore,
+                receipt_type: selectedType,
+                order_date: document.getElementById('order_date').value || '',
+                product1: {
+                    name: p1Name,
+                    serial: document.getElementById('p1_serial').value.trim(),
+                    article_nr: document.getElementById('p1_article_nr').value.trim(),
+                    quantity: document.getElementById('p1_qty').value || '1',
+                    price: document.getElementById('p1_price').value,
+                },
+                product2_auto: document.getElementById('p2_auto').checked,
+                product2: {
+                    name: document.getElementById('p2_name').value.trim(),
+                    serial: document.getElementById('p2_serial').value.trim(),
+                    quantity: document.getElementById('p2_qty').value || '1',
+                    price: document.getElementById('p2_price').value || '0',
+                },
+                product3_auto: document.getElementById('p3_auto').checked,
+                product3: {
+                    name: document.getElementById('p3_name').value.trim(),
+                    serial: document.getElementById('p3_serial').value.trim(),
+                    quantity: document.getElementById('p3_qty').value || '1',
+                    price: document.getElementById('p3_price').value || '0',
+                },
+                anrede: document.getElementById('anrede').value,
+                delivery_name: document.getElementById('addr_name').value.trim(),
+                delivery_street: document.getElementById('addr_street').value.trim(),
+                delivery_city: document.getElementById('addr_city').value.trim(),
+                billing_name: document.getElementById('addr_name').value.trim(),
+                billing_street: document.getElementById('addr_street').value.trim(),
+                billing_city: document.getElementById('addr_city').value.trim(),
+            };
+
+            try {
+                const resp = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.error || 'Generation failed');
+                }
+
+                const blob = await resp.blob();
+                const filename = resp.headers.get('Content-Disposition')
+                    ?.match(/filename\*?=(?:UTF-8''|"?)(.+?)(?:"|;|$)/)?.[1]
+                    || 'receipt.pdf';
+                const decodedFilename = decodeURIComponent(filename);
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = decodedFilename;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                status.textContent = `Fertig: ${decodedFilename}`;
+                status.className = 'status success';
+            } catch (e) {
+                status.textContent = `Fehler: ${e.message}`;
+                status.className = 'status error';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'PDF generieren';
+            }
+        }
+    </script>
+</body>
+</html>

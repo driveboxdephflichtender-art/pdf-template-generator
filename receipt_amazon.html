@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+    @page {
+        size: A4;
+        margin: 25px 45px 30px 45px;
+    }
+    body {
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 12px;
+        color: #0F1111;
+        margin: 0;
+        padding: 0;
+        line-height: 1.4;
+    }
+    table { border-collapse: collapse; }
+    td { padding: 0; margin: 0; vertical-align: top; }
+</style>
+</head>
+<body>
+
+<!-- ============ BROWSER PRINT HEADER ============ -->
+<table style="width: 100%; margin-bottom: 18px;">
+    <tr>
+        <td style="font-size: 10px; color: #555;">{{ print_timestamp }}</td>
+        <td style="font-size: 10px; color: #555; text-align: right;">Bestelldetails</td>
+    </tr>
+</table>
+
+<!-- ============ TITLE ============ -->
+<div style="font-size: 24px; font-weight: bold; color: #0F1111; margin-bottom: 6px;">
+    Bestellübersicht
+</div>
+<div style="font-size: 12px; color: #0F1111; margin-bottom: 14px;">
+    Bestellung aufgegeben {{ order_date_str }}&nbsp;&nbsp;&nbsp;&nbsp;Bestellnummer {{ order_number }}
+</div>
+
+<!-- ============ 3-COLUMN INFO BOX ============ -->
+<table style="width: 100%; border: 1px solid #D5D9D9; margin-bottom: 18px;">
+    <tr>
+        <!-- Versandadresse -->
+        <td style="width: 33%; padding: 12px 14px; vertical-align: top; border-right: 1px solid #D5D9D9;">
+            <div style="font-size: 11px; font-weight: bold; color: #0F1111; margin-bottom: 6px;">Versandadresse</div>
+            <div style="font-size: 11px; color: #565959; line-height: 1.5;">
+                {{ billing_name }}<br/>
+                {{ billing_street }}<br/>
+                {{ billing_city }}<br/>
+                Österreich
+            </div>
+        </td>
+        <!-- Zahlungsart -->
+        <td style="width: 30%; padding: 12px 14px; vertical-align: top; border-right: 1px solid #D5D9D9;">
+            <div style="font-size: 11px; font-weight: bold; color: #0F1111; margin-bottom: 6px;">Zahlungsart</div>
+            <div style="font-size: 12px; color: #0F1111;">
+                {{ payment }}
+            </div>
+        </td>
+        <!-- Bestellübersicht -->
+        <td style="width: 37%; padding: 12px 14px; vertical-align: top;">
+            <div style="font-size: 11px; font-weight: bold; color: #0F1111; margin-bottom: 6px;">Bestellübersicht</div>
+            <table style="width: 100%;">
+                <tr>
+                    <td style="font-size: 11px; color: #565959; padding: 1px 0;">Zwischensumme:</td>
+                    <td style="font-size: 11px; color: #565959; text-align: right; padding: 1px 0;">{{ format_eur(zwischensumme_excl) }}</td>
+                </tr>
+                <tr>
+                    <td style="font-size: 11px; color: #565959; padding: 1px 0;">Verpackung &amp; Versand:</td>
+                    <td style="font-size: 11px; color: #565959; text-align: right; padding: 1px 0;">{{ format_eur(shipping_excl) }}</td>
+                </tr>
+                <tr>
+                    <td style="font-size: 11px; color: #565959; padding: 1px 0;">Gesamt vor USt.:</td>
+                    <td style="font-size: 11px; color: #565959; text-align: right; padding: 1px 0;">{{ format_eur(gesamt_vor_ust) }}</td>
+                </tr>
+                <tr>
+                    <td style="font-size: 11px; color: #008577; padding: 1px 0;">Geschätzte USt.:</td>
+                    <td style="font-size: 11px; color: #008577; text-align: right; padding: 1px 0;">{{ format_eur(ust_amount) }}</td>
+                </tr>
+                <tr>
+                    <td style="font-size: 11px; color: #565959; padding: 1px 0;">Summe:</td>
+                    <td style="font-size: 11px; color: #565959; text-align: right; padding: 1px 0;">{{ format_eur(total) }}</td>
+                </tr>
+                <tr>
+                    <td style="font-size: 12px; font-weight: bold; color: #0F1111; padding: 3px 0 0 0;">Gesamtsumme:</td>
+                    <td style="font-size: 12px; font-weight: bold; color: #0F1111; text-align: right; padding: 3px 0 0 0;">{{ format_eur(total) }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- ============ PRODUCTS SECTION ============ -->
+<table style="width: 100%; border: 1px solid #D5D9D9; margin-bottom: 30px;">
+    <tr>
+        <td style="padding: 14px 16px;">
+            <!-- Delivery status -->
+            <div style="font-size: 16px; font-weight: bold; color: #0F1111; margin-bottom: 2px;">
+                Zugestellt: {{ delivery_date_str }}
+            </div>
+            <div style="font-size: 12px; color: #565959; margin-bottom: 14px;">
+                Zustellung an Adresse
+            </div>
+
+            <!-- Products -->
+            {% for product in products %}
+            <table style="width: 100%; margin-bottom: 10px;">
+                <tr>
+                    <td style="vertical-align: top; padding-right: 14px;">
+                        <div style="font-size: 12px; color: #007185; line-height: 1.45; margin-bottom: 3px;">
+                            {{ product.name }}
+                        </div>
+                        <div style="font-size: 11px; color: #565959; margin-bottom: 2px;">
+                            Verkauf durch: Amazon.de
+                        </div>
+                        <div style="font-size: 11px; color: #565959; margin-bottom: 3px;">
+                            Artikel zurücksenden oder ersetzen: Berechtigt bis zum {{ return_date_str }}
+                        </div>
+                        <div style="font-size: 12px; color: #0F1111; font-weight: bold;">
+                            {% if product.quantity > 1 %}{{ product.quantity }} x {% endif %}{{ format_eur_ns(product.unit_price) }}
+                        </div>
+                    </td>
+                </tr>
+            </table>
+            {% endfor %}
+        </td>
+    </tr>
+</table>
+
+<!-- ============ BACK TO TOP ============ -->
+<div style="text-align: center; margin-bottom: 50px;">
+    <span style="font-size: 12px; color: #007185;">Zurück zum Seitenanfang</span>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<div style="text-align: center; font-size: 10px; color: #999; line-height: 1.8; margin-bottom: 25px;">
+    Unsere AGB&nbsp;&nbsp;&nbsp;Datenschutzerklärung&nbsp;&nbsp;&nbsp;Impressum&nbsp;&nbsp;&nbsp;Hinweise zu Cookies&nbsp;&nbsp;&nbsp;Hinweise zu interessenbasierter Werbung<br/>
+    ©1996-2026 Amazon.com, Inc. oder Partner-Unternehmen
+</div>
+
+<!-- ============ BROWSER PRINT FOOTER ============ -->
+<table style="width: 100%;">
+    <tr>
+        <td style="font-size: 9px; color: #555;">{{ print_url }}</td>
+        <td style="font-size: 9px; color: #555; text-align: right;">1/1</td>
+    </tr>
+</table>
+
+</body>
+</html>
